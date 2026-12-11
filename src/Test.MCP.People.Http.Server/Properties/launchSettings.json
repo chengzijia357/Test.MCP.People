@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "Test.MCP.People.Http.Server": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:7007"
+      },
+      "applicationUrl": "https://localhost:56016;http://localhost:7007"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# 全局忽略：构建产物与用户本地配置
+[Bb]in/
+[Oo]bj/
+*.user
+.vs/
+artifacts/bin/ 
+obj/ 
+.vs/ 
+*.user 

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Test.MCP.People.Http.Server</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Test.MCP.People.Shared\Test.MCP.People.Shared.csproj" />
+    <ProjectReference Include="..\Test.MCP.People.Capabilities\Test.MCP.People.Capabilities.csproj" />
+  </ItemGroup>
+</Project>
