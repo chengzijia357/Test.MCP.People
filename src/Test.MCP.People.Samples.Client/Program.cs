@@ -42,13 +42,13 @@ var prompts = await client.ListPromptsAsync();
 Console.WriteLine($"[smoke] discovered tools={tools.Count} resources={resources.Count} prompts={prompts.Count}");
 
 // 2. 结构化工具调用
-var person = await client.CallAsync<Person>("get_person_by_id", new Dictionary<string, object?> { ["id"] = "P1001" });
+var person = await client.CallAsync<Person>(McpNames.Tools.GetPersonById, new Dictionary<string, object?> { ["id"] = "P1001" });
 Console.WriteLine($"[smoke] person: {person.Name}/{person.Department}/{person.Age}");
 
 // 3. 错误路径（业务错误被友好转译）
 try
 {
-    await client.CallAsync<Person>("get_person_by_id", new Dictionary<string, object?> { ["id"] = "X999" });
+    await client.CallAsync<Person>(McpNames.Tools.GetPersonById, new Dictionary<string, object?> { ["id"] = "X999" });
     Console.WriteLine("[smoke] ERROR expected but none thrown");
 }
 catch (McpClientException e)
@@ -57,25 +57,25 @@ catch (McpClientException e)
 }
 
 // 4. 分页搜索 + 关联画像 + 结构化统计
-var page = await client.CallAsync<Paged<Person>>("search_people", new Dictionary<string, object?> { ["department"] = "研发部", ["pageSize"] = 5 });
+var page = await client.CallAsync<Paged<Person>>(McpNames.Tools.SearchPeople, new Dictionary<string, object?> { ["department"] = "研发部", ["pageSize"] = 5 });
 Console.WriteLine($"[smoke] search 研发部 total={page.Total} first={page.Items.FirstOrDefault()?.Name}");
-var profile = await client.CallAsync<PersonProfile>("get_profile", new Dictionary<string, object?> { ["id"] = "P1002" });
+var profile = await client.CallAsync<PersonProfile>(McpNames.Tools.GetProfile, new Dictionary<string, object?> { ["id"] = "P1002" });
 Console.WriteLine($"[smoke] profile: {profile.Person.Name} -> {profile.Job.Title}");
-var headcount = await client.CallAsync<Dictionary<string, int>>("department_headcount");
+var headcount = await client.CallAsync<Dictionary<string, int>>(McpNames.Tools.DepartmentHeadcount);
 Console.WriteLine("[smoke] headcount: " + string.Join(",", headcount.Select(kv => $"{kv.Key}={kv.Value}")));
 
 // 5. 进度 + 文本结果
 var ticks = 0;
 var progress = new Progress<ProgressNotificationValue>(_ => ticks++);
-var report = await client.CallTextAsync("slow_search", new Dictionary<string, object?> { ["keyword"] = "张" }, progress);
+var report = await client.CallTextAsync(McpNames.Tools.SlowSearch, new Dictionary<string, object?> { ["keyword"] = "张" }, progress);
 Console.WriteLine($"[smoke] slow_search progress-events={ticks} report={report}");
 
 // 6. 资源读取
-var allJson = await client.ReadResourceTextAsync("people://all");
+var allJson = await client.ReadResourceTextAsync(McpNames.Resources.All);
 Console.WriteLine($"[smoke] resource people://all length={allJson.Length}");
 
 // 7. 提示获取
-var msgs = await client.GetPromptAsync("introduce-person", new Dictionary<string, object?> { ["id"] = "P1001" });
+var msgs = await client.GetPromptAsync(McpNames.Prompts.IntroducePerson, new Dictionary<string, object?> { ["id"] = "P1001" });
 Console.WriteLine($"[smoke] prompt: {msgs[0].Text}");
 
 Console.WriteLine("SMOKE_OK");

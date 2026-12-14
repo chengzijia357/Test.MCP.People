@@ -24,7 +24,7 @@ public sealed class PeoplePrompts
     public GetPromptResult IntroducePerson(
         [Description("员工工号")] string id)
     {
-        var p = _repo.FindById(id) ?? throw new McpException($"未找到工号 {id}");
+        var p = _repo.FindById(id) ?? throw new McpException($"未找到工号为 {id} 的员工");
         return new GetPromptResult
         {
             Description = "一句话介绍员工",
@@ -48,7 +48,7 @@ public sealed class PeoplePrompts
     public GetPromptResult ReviewProfile(
         [Description("员工工号")] string id)
     {
-        var p = _repo.FindById(id) ?? throw new McpException($"未找到工号 {id}");
+        var p = _repo.FindById(id) ?? throw new McpException($"未找到工号为 {id} 的员工");
         return new GetPromptResult
         {
             Description = "审阅画像的 few-shot 提示",

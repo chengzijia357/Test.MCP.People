@@ -1,5 +1,3 @@
-using Test.MCP.People.Shared;
-
 namespace Test.MCP.People.Shared;
 
 /// <summary>
@@ -56,7 +54,7 @@ public sealed class InMemoryPersonRepository : IPersonRepository
 
     public Person? FindById(string id) => _people.FirstOrDefault(p => p.Id == id);
 
-    public IReadOnlyList<Person> All() => _people;
+    public IReadOnlyList<Person> All() => _people.AsReadOnly();
 
     public Paged<Person> Search(PersonQuery query)
     {
@@ -91,7 +89,11 @@ public sealed class InMemoryPersonRepository : IPersonRepository
     {
         var person = FindById(id);
         if (person is null) return null;
-        var job = FindJobById(id);
-        return new PersonProfile(person, job!, (_tags.GetValueOrDefault(id) ?? Array.Empty<string>())!);
+
+        var job = FindJobById(id)
+            ?? throw new InvalidOperationException($"未找到工号 {id} 的职级数据");
+        var tags = _tags.GetValueOrDefault(id) ?? Array.Empty<string>();
+
+        return new PersonProfile(person, job, tags);
     }
 }

@@ -60,7 +60,7 @@ public sealed class PeopleTools
         var stats = _repo.DepartmentStats();
         var sb = new StringBuilder("部门人数概况：\n");
         foreach (var s in stats)
-            sb.AppendLine($"- {s.Department}：{s.Headcount} 人，平均年龄 {s.TotalAge / Math.Max(1, s.Headcount)}");
+            sb.AppendLine($"- {s.Department}：{s.Headcount} 人，平均年龄 {s.TotalAge / (double)Math.Max(1, s.Headcount):0.#}");
         return sb.ToString().TrimEnd();
     }
 

@@ -7,5 +7,5 @@
 
 using Test.MCP.People.Host;
 
-var program = new InteractiveProgram(Console.In, Console.Out);
+using var program = new InteractiveProgram(Console.In, Console.Out);
 return await program.RunAsync();
