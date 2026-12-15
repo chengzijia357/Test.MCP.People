@@ -16,6 +16,16 @@ public static class McpNames
         public const string DepartmentHeadcount = "department_headcount";
         public const string SlowSearch = "slow_search";
         public const string AverageAge = "average_age";
+
+        /// <summary>
+        /// 由独立 WebAPI（Test.MCP.People.WebApi，端口 8001）暴露的 REST 能力，
+        /// 经 ModelContextProtocol 的 OpenAPI 集成桥接成同名 MCP 工具。
+        /// 这里的常量用于客户端 / 宿主的强类型引用，避免散落魔法字符串。
+        /// </summary>
+        public const string WebApiPing = "ping";
+        public const string WebApiNow = "get_current_time";
+        public const string WebApiGenerateId = "generate_id";
+        public const string WebApiEcho = "echo";
     }
 
     public static class Resources

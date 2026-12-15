@@ -16,11 +16,12 @@ McpConnectOptions options;
 
 if (mode == TransportKind.Stdio)
 {
-    var serverDll = Path.GetFullPath("Test.MCP.People.Stdio.Server.dll");
+    // 优先从本项目（Samples.Client）输出目录找服务器 DLL —— scripts/smoke.ps1 会把
+    // 最新构建的服务器 / 能力 / 共享 DLL 拷到这里，避免误用到别处的旧副本。
+    var serverDll = Path.Combine(AppContext.BaseDirectory, "Test.MCP.People.Stdio.Server.dll");
     if (!File.Exists(serverDll))
     {
-        // 从本项目 bin 目录向上找共享输出的副本。
-        serverDll = Directory.GetFiles(Path.GetFullPath("."), "Test.MCP.People.Stdio.Server.dll", SearchOption.AllDirectories)
+        serverDll = Directory.GetFiles(AppContext.BaseDirectory, "Test.MCP.People.Stdio.Server.dll", SearchOption.AllDirectories)
             .OrderBy(p => p.Length).FirstOrDefault() ?? serverDll;
     }
     options = new McpConnectOptions(TransportKind.Stdio, ServerCommand: "dotnet", ServerArguments: new List<string> { serverDll });
@@ -77,6 +78,16 @@ Console.WriteLine($"[smoke] resource people://all length={allJson.Length}");
 // 7. 提示获取
 var msgs = await client.GetPromptAsync(McpNames.Prompts.IntroducePerson, new Dictionary<string, object?> { ["id"] = "P1001" });
 Console.WriteLine($"[smoke] prompt: {msgs[0].Text}");
+
+// 8. 独立 WebApi（8001）桥接工具
+var ping = await client.CallTextAsync(McpNames.Tools.WebApiPing);
+Console.WriteLine($"[smoke] webapi ping: {ping}");
+var now = await client.CallTextAsync(McpNames.Tools.WebApiNow);
+Console.WriteLine($"[smoke] webapi now: {now}");
+var echo = await client.CallTextAsync(McpNames.Tools.WebApiEcho, new Dictionary<string, object?> { ["message"] = "smoke" });
+Console.WriteLine($"[smoke] webapi echo: {echo}");
+var generated = await client.CallAsync<Dictionary<string, string>>(McpNames.Tools.WebApiGenerateId);
+Console.WriteLine($"[smoke] webapi generate-id: {string.Join(",", generated.Select(kv => $"{kv.Key}={kv.Value}"))}");
 
 Console.WriteLine("SMOKE_OK");
 return 0;

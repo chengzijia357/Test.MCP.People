@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<IPersonRepository, InMemoryPersonRepository>();
 builder.Services.AddMcpServer()
     .WithTools<PeopleTools>()
+    .WithTools<WebApiTools>()
     .WithPrompts<PeoplePrompts>()
     .WithResources<PeopleResources>()
     .WithHttpTransport(static o =>

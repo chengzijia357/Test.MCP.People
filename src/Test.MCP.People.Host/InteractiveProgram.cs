@@ -34,6 +34,9 @@ public sealed class InteractiveProgram : IDisposable
         WriteLine("   1. stdio   —— 本机标准输入输出（子进程）");
         WriteLine("   2. HTTP    —— 需要先单独启动 Test.MCP.People.Http.Server");
         WriteLine("   q. 退出");
+        WriteLine();
+        WriteLine("  提示：两种服务器都内置了「独立 WebApi（8001）」桥接工具，");
+        WriteLine("        调用前请先单独启动 Test.MCP.People.WebApi（端口 8001）。");
         Write("> ");
 
         var choice = await _input.ReadLineAsync(_cts.Token);
@@ -77,7 +80,7 @@ public sealed class InteractiveProgram : IDisposable
 
     private async Task RunHttpAsync()
     {
-        var url = PromptOptional("服务器地址", "http://localhost:7007/mcp"); // Test.MCP.People.Http.Server 项目启动的地址
+        var url = await PromptOptionalAsync("服务器地址", "http://localhost:7007/mcp"); // Test.MCP.People.Http.Server 项目启动的地址
         var client = await PeopleMcpClient.ConnectAsync(new McpConnectOptions(
             TransportKind.StreamableHttp,
             Endpoint: new Uri(url)));
@@ -99,6 +102,7 @@ public sealed class InteractiveProgram : IDisposable
             WriteLine("   3. 查询人员画像（关联）");
             WriteLine("   4. 部门人数统计（文本 / 结构化）");
             WriteLine("   5. 慢查询（观察进度条）");
+            WriteLine("   6. 独立 WebApi（8001）桥接演示");
             WriteLine("   r. 读取资源 resources");
             WriteLine("   p. 获取提示 prompts");
             WriteLine("   q. 返回");
@@ -113,6 +117,7 @@ public sealed class InteractiveProgram : IDisposable
                 case "3": await GetProfileAsync(client); break;
                 case "4": await DepartmentStatsAsync(client); break;
                 case "5": await SlowSearchAsync(client); break;
+                case "6": await WebApiDemoAsync(client); break;
                 case "r": await ReadResourceAsync(client); break;
                 case "p": await GetPromptAsync(client); break;
                 case "q": return;
@@ -132,7 +137,7 @@ public sealed class InteractiveProgram : IDisposable
 
     private async Task GetPersonAsync(PeopleMcpClient client)
     {
-        var id = Prompt("工号（例如 P1001）", "P1001");
+        var id = await PromptAsync("工号（例如 P1001）", "P1001");
         try
         {
             var person = await client.CallAsync<Person>(McpNames.Tools.GetPersonById, new Dictionary<string, object?> { ["id"] = id });
@@ -146,8 +151,8 @@ public sealed class InteractiveProgram : IDisposable
 
     private async Task SearchPeopleAsync(PeopleMcpClient client)
     {
-        var dept = PromptOptional("部门（留空=全部）", "研发部");
-        var page = PromptInt("页码", 1);
+        var dept = await PromptOptionalAsync("部门（留空=全部）", "研发部");
+        var page = await PromptIntAsync("页码", 1);
         var result = await client.CallAsync<Paged<Person>>(McpNames.Tools.SearchPeople, new Dictionary<string, object?>
         {
             ["department"] = dept,
@@ -161,7 +166,7 @@ public sealed class InteractiveProgram : IDisposable
 
     private async Task GetProfileAsync(PeopleMcpClient client)
     {
-        var id = Prompt("工号", "P1002");
+        var id = await PromptAsync("工号", "P1002");
         try
         {
             var profile = await client.CallAsync<PersonProfile>(McpNames.Tools.GetProfile, new Dictionary<string, object?> { ["id"] = id });
@@ -183,7 +188,7 @@ public sealed class InteractiveProgram : IDisposable
 
     private async Task SlowSearchAsync(PeopleMcpClient client)
     {
-        var keyword = Prompt("关键字", "张");
+        var keyword = await PromptAsync("关键字", "张");
         var progressBar = new ConsoleProgressBar(_output, 30);
         Write("[进度] ");
         var progress = new Progress<ProgressNotificationValue>(p =>
@@ -191,6 +196,25 @@ public sealed class InteractiveProgram : IDisposable
         var text = await client.CallTextAsync(McpNames.Tools.SlowSearch, new Dictionary<string, object?> { ["keyword"] = keyword }, progress);
         WriteLine();
         WriteLine($"[结果] {text}");
+    }
+
+    private async Task WebApiDemoAsync(PeopleMcpClient client)
+    {
+        try
+        {
+            WriteLine($"[WebApi 链路] ping -> {await client.CallTextAsync(McpNames.Tools.WebApiPing)}");
+            WriteLine($"[WebApi 链路] 当前时间 -> {await client.CallTextAsync(McpNames.Tools.WebApiNow)}");
+
+            var generated = await client.CallAsync<Dictionary<string, string>>(McpNames.Tools.WebApiGenerateId);
+            WriteLine($"[WebApi 链路] 生成 ID -> {string.Join(",", generated.Select(kv => $"{kv.Key}={kv.Value}"))}");
+
+            var message = await PromptAsync("回显消息", "hello-webapi");
+            WriteLine($"[WebApi 链路] 回显 -> {await client.CallTextAsync(McpNames.Tools.WebApiEcho, new Dictionary<string, object?> { ["message"] = message })}");
+        }
+        catch (McpClientException e)
+        {
+            WriteLine($"[服务器返回错误] {e.Message}");
+        }
     }
 
     private async Task ReadResourceAsync(PeopleMcpClient client)
@@ -202,7 +226,7 @@ public sealed class InteractiveProgram : IDisposable
         foreach (var r in await client.ListResourcesAsync())
             WriteLine($"  • {r.Uri}");
 
-        var uri = Prompt("读取资源 URI（people://P1001 或 people://all）", McpNames.Resources.All);
+        var uri = await PromptAsync("读取资源 URI（people://P1001 或 people://all）", McpNames.Resources.All);
         var text = await client.ReadResourceTextAsync(uri);
         WriteLine($"[资源内容] {text}");
     }
@@ -213,28 +237,30 @@ public sealed class InteractiveProgram : IDisposable
         foreach (var p in await client.ListPromptsAsync())
             WriteLine($"  • {p.Name}  ({p.Description})");
 
-        var name = Prompt("提示名", McpNames.Prompts.IntroducePerson);
-        var id = Prompt("工号", "P1001");
+        var name = await PromptAsync("提示名", McpNames.Prompts.IntroducePerson);
+        var id = await PromptAsync("工号", "P1001");
         var messages = await client.GetPromptAsync(name, new Dictionary<string, object?> { ["id"] = id });
         foreach (var (role, text) in messages)
             WriteLine($"  [{role}] {text}");
     }
 
     // ------------------------------------------------------------------
-    private string Prompt(string label, string fallback)
+    // 读取统一走异步（ReadLineAsync），避免与菜单里的 ReadLineAsync 混用同步
+    // ReadLine 导致输入交错 / 丢失（典型症状：回显消息回退成默认值）。
+    private async Task<string> PromptAsync(string label, string fallback)
     {
         Write($"{label}（默认 {fallback}）：");
-        var value = _input.ReadLine();
+        var value = await _input.ReadLineAsync(_cts.Token);
         return string.IsNullOrWhiteSpace(value) ? fallback : value;
     }
 
-    private int PromptInt(string label, int fallback)
-        => int.TryParse(Prompt(label, fallback.ToString()), out var v) ? v : fallback;
+    private async Task<int> PromptIntAsync(string label, int fallback)
+        => int.TryParse(await PromptAsync(label, fallback.ToString()), out var v) ? v : fallback;
 
-    private string PromptOptional(string label, string fallback)
+    private async Task<string> PromptOptionalAsync(string label, string fallback)
     {
         Write($"{label}（默认「{fallback}」，输入 - 表示空）：");
-        var value = _input.ReadLine();
+        var value = await _input.ReadLineAsync(_cts.Token);
         if (string.IsNullOrWhiteSpace(value)) return fallback;
         return value == "-" ? string.Empty : value;
     }

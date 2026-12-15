@@ -17,6 +17,7 @@ var services = new ServiceCollection();
 services.AddSingleton<IPersonRepository, InMemoryPersonRepository>();   // 接口 → 实现，供工具类构造函数注入
 services.AddMcpServer()                 // 注册 MCP 服务器
     .WithTools<PeopleTools>()           // Tools：模型可调用的函数，用来「做事」
+    .WithTools<WebApiTools>()           // Tools：独立 WebApi（8001）的 REST 能力桥接
     .WithPrompts<PeoplePrompts>()       // Prompts：服务端预置的参数化提示模板，规范「怎么问、怎么答」
     .WithResources<PeopleResources>()   // Resources：以 URI 标识的只读数据源，供应用侧挂载上下文
     .WithStdioServerTransport();        // 传输方式：标准输入输出（stdio）
