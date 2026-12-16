@@ -76,6 +76,7 @@
 | [scripts/run-http-server.ps1](scripts/run-http-server.ps1) | 单独启动 HTTP 服务器（端口 7007） |
 | [scripts/run-webapi.ps1](scripts/run-webapi.ps1) | 单独启动独立 WebAPI（端口 8001，Swagger） |
 | [scripts/smoke.ps1](scripts/smoke.ps1) | 端到端冒烟：stdio + HTTP 两条链路一次跑完 |
+| [scripts/smoke-semantickernel.ps1](scripts/smoke-semantickernel.ps1) | 单独验证 SK 方式（swagger.json → Plugin）反射出的 4 个工具 |
 
 ---
 
@@ -101,6 +102,32 @@
 
 `ping` / `get_current_time` / `generate_id` / `echo` 四个工具由 `WebApiTools` 定义：MCP 服务器层把独立的 [Test.MCP.People.WebApi](src/Test.MCP.People.WebApi/)（端口 8001，普通 REST 服务，自带 Swagger）的端点经 `HttpClient` 桥接成 MCP 工具，演示「MCP 服务器作为下游 REST 服务的聚合层」。调用这些工具前需先启动该 WebAPI。
 
+#### 桥接的另一种方式：Semantic Kernel 加载 swagger.json（可选对比实现）
+
+除手写的 `WebApiTools` 外，项目还内置了一条**等价的可选实现** `SemanticKernelOpenApiTools`：用 Semantic Kernel 的 `ImportPluginFromOpenApiAsync` 把 `swagger.json` 反射成一个 Plugin，再经 `McpServerTool.Create(AIFunction)` 桥接成 MCP 工具 —— 正好是你之前贴的 `<Kernel>` + `<WithTools(KernelPluginCollection)>` 方案的落地版。
+
+两种方式互斥（工具名会冲突），由环境变量切换，两套服务器（stdio / HTTP）均支持：
+
+```powershell
+# 默认：手写 HttpClient 桥接（工具名 ping / get_current_time / generate_id / echo）
+# （什么都不用设）
+
+# 切换：SK 自动反射（工具名被 SK 加了插件名前缀 webapi_*）
+$env:MCP_WEBAPI_BRIDGE = 'semantic-kernel'
+```
+
+差异一览：
+
+| 维度 | `WebApiTools`（默认） | `SemanticKernelOpenApiTools` |
+| --- | --- | --- |
+| 工具来源 | 手写 `[McpServerTool]` 方法 + `HttpClient` | `swagger.json` 反射成 Plugin |
+| 工具名 | 固定：`ping` / `get_current_time` / … | `webapi_GetApiToolsPing` / …（`插件名_` + HttpMethod + 路径，确定性派生） |
+| 新增端点 | 每个端点手写一个方法 | 零改动，重启自动出现 |
+| 依赖 | 仅 MCP SDK | 额外 `Microsoft.SemanticKernel` + `Plugins.OpenApi`（实验性 `SKEXP0040`） |
+| 启动 | 懒连接（调用时才连下游） | 启动时同步拉取 swagger.json（需先启动 8001） |
+
+冒烟脚本：[scripts/smoke-semantickernel.ps1](scripts/smoke-semantickernel.ps1)（单独验证 SK 模式的 4 个反射工具）。默认的 [scripts/smoke.ps1](scripts/smoke.ps1) 仍走 `WebApiTools`。
+
 ### Resources（资源 —— 模型的「眼睛」）
 
 | 资源 URI | MIME 类型 | 说明 |
@@ -125,6 +152,7 @@
 - **MCP SDK**：`ModelContextProtocol` 2.4.1（客户端 / stdio 服务器 / 能力层）
 - **ASP.NET 侧**：`ModelContextProtocol.AspNetCore` 2.4.1（HTTP 服务器）
 - **Swagger**：`Swashbuckle.AspNetCore` 10.2.3（独立 WebAPI 的 OpenAPI 文档）
+- **Semantic Kernel（可选）**：`Microsoft.SemanticKernel` + `Microsoft.SemanticKernel.Plugins.OpenApi` 1.47.0（swagger.json → Plugin 桥接，实验性 `SKEXP0040`）
 - **DI**：`Microsoft.Extensions.DependencyInjection` 10.0.2
 - **语言特性**：C# `latest`、`Nullable` 启用、`ImplicitUsings` 启用
 

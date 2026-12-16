@@ -10,12 +10,21 @@ using Test.MCP.People.Shared;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<IPersonRepository, InMemoryPersonRepository>();
-builder.Services.AddMcpServer()
+var mcp = builder.Services.AddMcpServer()
     .WithTools<PeopleTools>()
-    .WithTools<WebApiTools>()
     .WithPrompts<PeoplePrompts>()
-    .WithResources<PeopleResources>()
-    .WithHttpTransport(static o =>
+    .WithResources<PeopleResources>();
+
+// WebApi（8001）桥接的两种方式二选一：
+//   1) 手写 HttpClient 桥接（WebApiTools，默认）——每端点一个方法，命名/描述/错误全可控；
+//   2) Semantic Kernel 加载 swagger.json 反射成工具（SemanticKernelOpenApiTools，对比演示）。
+// 两者会暴露「同语义」的 ping / now / generate-id / echo，同时启用会工具名冲突，请只保留其一。
+if (Environment.GetEnvironmentVariable("MCP_WEBAPI_BRIDGE") == "semantic-kernel")
+    mcp.AddSemanticKernelOpenApiTools();   // SK 方式：启动时从 swagger.json 反射（需先启动 8001）
+else
+    mcp.WithTools<WebApiTools>();          // 默认：手写 HttpClient 桥接
+
+mcp.WithHttpTransport(static o =>
     {
         // Stateless 模式：每个请求独立处理（最贴近 HTTP 原生语义，也最适合演示）。
         o.Stateless = true;

@@ -202,14 +202,24 @@ public sealed class InteractiveProgram : IDisposable
     {
         try
         {
-            WriteLine($"[WebApi 链路] ping -> {await client.CallTextAsync(McpNames.Tools.WebApiPing)}");
-            WriteLine($"[WebApi 链路] 当前时间 -> {await client.CallTextAsync(McpNames.Tools.WebApiNow)}");
+            // 工具名取决于服务器当前用的桥接方式（默认 WebApiTools 或 SK 反射），同名语义：
+            //   默认(WebApiTools)：ping / get_current_time / generate_id / echo
+            //   SK 反射：webapi_GetApiToolsPing / ...Now / ...Generateid / ...Echo
+            var isSk = (await client.ListToolsAsync()).Any(t =>
+                t.Name == McpNames.Tools.Sk.Ping);
+            var ping = isSk ? McpNames.Tools.Sk.Ping : McpNames.Tools.WebApiPing;
+            var now = isSk ? McpNames.Tools.Sk.Now : McpNames.Tools.WebApiNow;
+            var generateId = isSk ? McpNames.Tools.Sk.GenerateId : McpNames.Tools.WebApiGenerateId;
+            var echo = isSk ? McpNames.Tools.Sk.Echo : McpNames.Tools.WebApiEcho;
 
-            var generated = await client.CallAsync<Dictionary<string, string>>(McpNames.Tools.WebApiGenerateId);
+            WriteLine($"[WebApi 链路] ping -> {await client.CallTextAsync(ping)}");
+            WriteLine($"[WebApi 链路] 当前时间 -> {await client.CallTextAsync(now)}");
+
+            var generated = await client.CallAsync<Dictionary<string, string>>(generateId);
             WriteLine($"[WebApi 链路] 生成 ID -> {string.Join(",", generated.Select(kv => $"{kv.Key}={kv.Value}"))}");
 
             var message = await PromptAsync("回显消息", "hello-webapi");
-            WriteLine($"[WebApi 链路] 回显 -> {await client.CallTextAsync(McpNames.Tools.WebApiEcho, new Dictionary<string, object?> { ["message"] = message })}");
+            WriteLine($"[WebApi 链路] 回显 -> {await client.CallTextAsync(echo, new Dictionary<string, object?> { ["message"] = message })}");
         }
         catch (McpClientException e)
         {

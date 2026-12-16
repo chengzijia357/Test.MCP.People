@@ -4,6 +4,14 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
+    <!--
+      Semantic Kernel 方式（可选对比实现，见 SemanticKernelOpenApiTools.cs）：
+      用 ImportPluginFromOpenApiAsync 把 swagger.json 反射成 Plugin，再桥接成 MCP 工具。
+      依赖较重（OpenApi / JsonSchema.Net / 微软身份库等即由这两包传递引入），
+      且 Plugins.OpenApi 属实验性（SKEXP0040），仅作为与 WebApiTools 的对比演示引入。
+    -->
+    <PackageReference Include="Microsoft.SemanticKernel" Version="1.47.0" />
+    <PackageReference Include="Microsoft.SemanticKernel.Plugins.OpenApi" Version="1.47.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Test.MCP.People.Shared\Test.MCP.People.Shared.csproj" />

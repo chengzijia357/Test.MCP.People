@@ -26,6 +26,20 @@ public static class McpNames
         public const string WebApiNow = "get_current_time";
         public const string WebApiGenerateId = "generate_id";
         public const string WebApiEcho = "echo";
+
+        /// <summary>
+        /// Semantic Kernel 桥接（swagger.json → Plugin，见 SemanticKernelOpenApiTools）下的同一组 REST 能力。
+        /// SK 会根据「HTTP 方法 + 路径」派生函数名（如 GET /api/tools/ping → GetApiToolsPing），
+        /// 再拼上插件名前缀得到完整工具名。两组命名互斥——服务器要么挂 WebApiTools（上面那组），
+        /// 要么挂 SK 反射（这组），由环境变量 MCP_WEBAPI_BRIDGE 二选一。
+        /// </summary>
+        public static class Sk
+        {
+            public const string Ping = "webapi_GetApiToolsPing";
+            public const string Now = "webapi_GetApiToolsNow";
+            public const string GenerateId = "webapi_GetApiToolsGenerateid";
+            public const string Echo = "webapi_GetApiToolsEcho";
+        }
     }
 
     public static class Resources
